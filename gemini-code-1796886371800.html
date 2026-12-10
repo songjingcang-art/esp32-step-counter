@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ESP32 簡易計步器（雲端版）</title>
+<style>
+body {
+  font-family: Arial, sans-serif;
+  text-align: center;
+  background: #eef3f8;
+  padding: 30px;
+}
+
+.card {
+  background: white;
+  max-width: 400px;
+  margin: auto;
+  padding: 30px;
+  border-radius: 20px;
+  box-shadow: 0 3px 12px rgba(0,0,0,0.1);
+}
+
+h1 {
+  color: #333;
+  margin-top: 0;
+}
+
+#steps {
+  font-size: 65px;
+  color: #1685d5;
+  font-weight: bold;
+  margin: 25px;
+}
+
+button {
+  background: #1685d5;
+  color: white;
+  border: none;
+  padding: 13px 30px;
+  border-radius: 10px;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+button:active {
+  opacity: 0.85;
+}
+
+#status {
+  color: #777;
+  margin-top: 20px;
+}
+</style>
+</head>
+<body>
+
+<div class="card">
+  <h1>ESP32 簡易計步器</h1>
+  <p>目前累積步數</p>
+  <div id="steps">0</div>
+  <button onclick="resetSteps()">步數歸零</button>
+  <p id="status">連線中...</p>
+</div>
+
+<script>
+const DB_BASE_URL = "https://esp32-step-counter-default-rtdb.asia-southeast1.firebasedatabase.app";
+const STEPS_URL = `${DB_BASE_URL}/steps.json`;
+
+async function updateSteps() {
+  try {
+    const response = await fetch(STEPS_URL, { cache: "no-store" });
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    const data = await response.json();
+
+    const currentSteps = (typeof data === "number") ? data : 0;
+    document.getElementById("steps").innerText = currentSteps;
+    document.getElementById("status").innerText = "連線正常";
+  } catch (error) {
+    document.getElementById("status").innerText = "連線中斷，重新連線中...";
+  }
+}
+
+async function resetSteps() {
+  try {
+    const response = await fetch(STEPS_URL, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: "0"
+    });
+    if (!response.ok) throw new Error("Reset failed");
+    document.getElementById("steps").innerText = "0";
+    document.getElementById("status").innerText = "已歸零";
+  } catch (error) {
+    document.getElementById("status").innerText = "歸零失敗，請稍後再試";
+  }
+}
+
+setInterval(updateSteps, 1500);
+updateSteps();
+</script>
+
+</body>
+</html>
